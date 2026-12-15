@@ -248,6 +248,7 @@ export interface TankPreviewDecal {
 export interface TankPreviewModel {
   title: string;
   viewBox: string;
+  groundAnchor: Point;
   layers: TankPreviewLayer[];
   shadow: string;
   strokes: readonly string[];
@@ -407,6 +408,10 @@ export function describeTank(appearance: TankAppearance): TankPreviewModel {
   return {
     title: `${chassis.label}. ${decalLabel}.`,
     viewBox,
+    groundAnchor: [
+      (silhouette.parts.treads[0][0][0] + silhouette.parts.treads[0][1][0]) / 2,
+      silhouette.parts.treads[0][2][1],
+    ],
     layers,
     shadow: silhouette.shadow,
     strokes: silhouette.strokes,
@@ -415,7 +420,10 @@ export function describeTank(appearance: TankAppearance): TankPreviewModel {
 }
 
 export function renderTankSvg(appearance: TankAppearance): string {
-  const model = describeTank(appearance);
+  return renderTankModelSvg(describeTank(appearance));
+}
+
+export function renderTankModelSvg(model: TankPreviewModel): string {
   const parts = model.layers.map((layer) => {
     const join = layer.part === 'hull' || layer.part === 'turret' ? 'miter' : 'round';
     return `<path id="${layer.id}" data-part="${layer.part}" fill="${layer.fill}" d="${layer.d}"/>`

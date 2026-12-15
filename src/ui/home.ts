@@ -1,5 +1,5 @@
 import type { LocalLoadResult, LocalSaveRepository } from '../persistence/local-save-repository.ts';
-import { LAB_HASH } from './navigation.ts';
+import { ARENA_HASH, LAB_HASH } from './navigation.ts';
 import { SAVE_RECOVERY_COPY } from './recovery-copy.ts';
 
 export function createHome(repository: LocalSaveRepository) {
@@ -7,11 +7,14 @@ export function createHome(repository: LocalSaveRepository) {
   view.className = 'screen';
   view.innerHTML = `
     <header>
-      <p class="eyebrow">Prototipo · Fase 00</p>
+      <p class="eyebrow">Prototipo · Artillería arcade</p>
       <h1 class="brand" tabindex="-1">POC-AI</h1>
-      <p class="lede">Artillería arcade por turnos. Entra al Laboratorio para crear tu perfil y equipar tu tanque.</p>
+      <p class="lede">Comparte el dispositivo para un duelo por turnos, o equipa tu tanque en el Laboratorio.</p>
     </header>
-    <a class="btn btn-primary" href="${LAB_HASH}">Entrar al Laboratorio</a>
+    <nav class="actions" aria-label="Modos de juego">
+      <a class="btn btn-primary" href="${ARENA_HASH}">Entrar a la Arena</a>
+      <a class="btn btn-ghost" href="${LAB_HASH}">Entrar al Laboratorio</a>
+    </nav>
 
     <section class="save-status" aria-labelledby="save-title">
       <h2 id="save-title" tabindex="-1">Guardado local</h2>
