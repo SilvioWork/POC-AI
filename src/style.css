@@ -404,6 +404,26 @@ dialog::backdrop {
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.part-list .choice {
+  flex-wrap: wrap;
+}
+
+.part-list .choice-flag,
+.swatch .choice-flag {
+  flex: 1 0 100%;
+  margin-left: 1.75rem;
+}
+
+.swatch {
+  flex-wrap: wrap;
+}
+
+.swatch-name {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .choice-flag:empty {

@@ -6,58 +6,98 @@ type Polygon = readonly Point[];
 
 interface Silhouette {
   parts: Record<TankPart, readonly Polygon[]>;
+  paths: Record<TankPart, string>;
+  plates?: Partial<Record<TankPart, string>>;
+  outlines?: Partial<Record<TankPart, string>>;
+  shadow: string;
   strokes: readonly string[];
+  frame: readonly Point[];
 }
 
-const DECAL_REACH = 5.2;
+/** Lado del cuadrado local de cada marca. El dibujo cabe dentro. */
+const DECAL_REACH = 3.4;
 
 const SILHOUETTES: Record<string, Silhouette> = {
   scout: {
     parts: {
-      treads: [[[18, 40], [60, 40], [64, 43], [64, 48], [60, 50], [18, 50], [14, 47], [14, 43]]],
-      hull: [[[22, 34], [42, 28], [56, 28], [70, 36], [66, 44], [20, 44], [20, 37]]],
-      turret: [[[32, 24], [36, 16], [50, 16], [56, 24], [54, 34], [34, 34]]],
-      barrel: [[[49, 21], [78, 20], [78, 23], [49, 24]]],
+      treads: [[[16, 44], [64, 44], [64, 54], [16, 54]]],
+      hull: [[[22, 32], [66, 32], [66, 46], [22, 46]]],
+      turret: [[[34, 18], [52, 18], [52, 34], [34, 34]]],
+      barrel: [[[48, 21], [80, 21], [80, 25], [48, 25]]],
     },
-    strokes: ['M24 43 V48 M36 43 V48 M48 43 V48'],
+    paths: {
+      treads: 'M20 44 H60 Q66 44 66 48 V50 Q66 54 60 54 H20 Q14 54 14 50 V48 Q14 44 20 44 Z',
+      hull: 'M24 40 C24 32 30 28 40 28 H54 C62 28 68 32 70 38 C72 42 70 48 64 48 H26 C20 48 18 44 24 40 Z',
+      turret: 'M40 32 C34 32 32 26 36 20 C40 15 48 14 52 18 C56 22 56 30 50 34 H42 C40 34 40 33 40 32 Z',
+      barrel: 'M50 21.6 H76 Q80 21.6 80 23.2 Q80 24.8 76 24.8 H50 Z',
+    },
+    outlines: {
+      barrel: 'M54 21.6 H76 Q80 21.6 80 23.2 Q80 24.8 76 24.8 H54',
+    },
+    shadow: '<ellipse cx="42" cy="56" rx="28" ry="2.2" fill="#000" opacity="0.28"/>',
+    strokes: ['M24 49 H30 M36 49 H42 M48 49 H54'],
+    frame: [[10, 12], [84, 58]],
   },
   bulwark: {
     parts: {
-      treads: [[[10, 42], [88, 42], [88, 52], [10, 52]]],
-      hull: [
-        [[12, 26], [76, 26], [76, 47], [12, 47]],
-        [[18, 18], [70, 18], [70, 28], [18, 28]],
-      ],
-      turret: [[[34, 12], [68, 12], [68, 36], [34, 36]]],
-      barrel: [[[66, 17], [80, 17], [80, 25], [66, 25]]],
+      treads: [[[8, 46], [88, 46], [88, 56], [8, 56]]],
+      hull: [[[16, 33], [80, 33], [80, 50], [16, 50]]],
+      turret: [[[38, 18], [62, 18], [62, 36], [38, 36]]],
+      barrel: [[[58, 19], [76, 19], [76, 28], [58, 28]]],
     },
-    strokes: ['M18 26 H70', 'M22 44 H40 M48 44 H66'],
+    paths: {
+      treads: 'M14 46 H80 Q90 46 90 50 V52 Q90 56 80 56 H14 Q6 56 6 52 V50 Q6 46 14 46 Z',
+      hull: 'M18 42 C16 34 24 28 36 27 H64 C76 27 86 32 88 40 C90 46 86 51 76 51 H20 C12 51 12 46 18 42 Z',
+      turret: 'M46 34 C36 34 34 26 38 18 C42 12 54 11 60 16 C66 21 66 32 58 36 H48 C46 36 46 35 46 34 Z',
+      barrel: 'M56 19.5 H70 Q76 19.5 76 23.2 Q76 27 70 27 H56 Z',
+    },
+    plates: {
+      hull: 'M24 31 H62 Q70 31 70 35 V36 Q70 39 62 39 H26 Q20 39 20 35 V34 Q20 31 24 31 Z',
+    },
+    outlines: {
+      barrel: 'M60 19.5 H70 Q76 19.5 76 23.2 Q76 27 70 27 H60',
+    },
+    shadow: '<ellipse cx="48" cy="58" rx="40" ry="2.4" fill="#000" opacity="0.3"/>',
+    strokes: ['M16 52 H28 M36 52 H48 M56 52 H68 M76 52 H82'],
+    frame: [[2, 8], [94, 60]],
   },
   striker: {
     parts: {
-      treads: [[[16, 43], [72, 43], [72, 51], [16, 51]]],
-      hull: [[[14, 48], [20, 33], [72, 31], [80, 48]]],
-      turret: [[[30, 22], [54, 22], [54, 38], [30, 38]]],
-      barrel: [[[52, 30], [96, 30], [96, 38], [52, 38]]],
+      treads: [[[14, 45], [76, 45], [76, 55], [14, 55]]],
+      hull: [[[18, 34], [76, 34], [76, 49], [18, 49]]],
+      turret: [[[34, 24], [54, 24], [54, 38], [34, 38]]],
+      barrel: [[[48, 30], [98, 30], [98, 38], [48, 38]]],
     },
-    strokes: ['M24 40 H68'],
+    paths: {
+      treads: 'M18 46 H70 Q78 46 78 50 V52 Q78 55 70 55 H18 Q12 55 12 51 V49 Q12 46 18 46 Z',
+      hull: 'M22 46 L30 34 H68 L78 42 L74 49 H20 Q16 49 18 46 Z',
+      turret: 'M40 36 H50 C56 36 58 32 56 26 C54 22 48 21 42 24 C36 27 36 33 40 36 Z',
+      barrel: 'M50 31 H94 Q98 31 98 34 Q98 37 94 37 H50 Z',
+    },
+    outlines: {
+      barrel: 'M54 31 H94 Q98 31 98 34 Q98 37 94 37 H54',
+    },
+    shadow: '<ellipse cx="48" cy="57" rx="36" ry="2.2" fill="#000" opacity="0.28"/>',
+    strokes: ['M22 51 H32 M40 51 H50 M58 51 H68'],
+    frame: [[8, 16], [102, 58]],
   },
 };
 
-const STAR = 'M0.00 -5.00 L1.20 -1.66 L4.76 -1.55 L1.95 0.63 L2.94 4.05 L0.00 2.05 L-2.94 4.05 L-1.95 0.63 L-4.76 -1.55 L-1.20 -1.66 Z';
+const STAR = 'M0.00 -2.55 L0.62 -0.85 L2.43 -0.79 L1.00 0.32 L1.50 2.06 L0.00 1.05 L-1.50 2.06 L-1.00 0.32 L-2.43 -0.79 L-0.62 -0.85 Z';
 
 const DECAL_MARKUP: Record<string, string> = {
-  bolt: '<path d="M-1.4 -5 L2.1 -1.1 H0.15 L1.7 5 L-2.1 0.55 H-0.15 Z"/>',
-  shark: '<path d="M-5 1 C-2.2 1.4 -0.4 -0.7 2.2 -1.3 L5 0.2 L2.3 1.6 C0.1 2.4 -2.6 2.1 -5 1 Z"/><path d="M0.3 -1.1 L1.4 -4.4 L2.4 -1 Z"/><path d="M3.4 0.3 L4.6 2.2 L2.6 1.2 Z"/>',
+  bolt: '<path d="M-0.55 -3 L1.15 -0.55 H0.15 L0.95 3 L-1.2 0.35 H-0.15 Z"/>',
+  shark: '<path d="M-3 0.55 C-1.4 0.15 0.2 -0.7 1.7 -0.75 L3.1 0.05 L1.7 0.85 C0.1 1.15 -1.5 1.05 -3 0.55 Z"/><path d="M0.15 -0.7 L0.85 -2.4 L1.45 -0.55 Z"/>',
   star: `<path d="${STAR}"/>`,
-  chevrons: '<path fill="none" stroke="#141A22" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" d="M-5 -3.6 L-1.6 0 L-5 3.6 M-1.4 -3.6 L2 0 L-1.4 3.6 M2.2 -3.6 L5 0 L2.2 3.6"/><path fill="none" stroke="#F4F1E6" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round" d="M-5 -3.6 L-1.6 0 L-5 3.6 M-1.4 -3.6 L2 0 L-1.4 3.6 M2.2 -3.6 L5 0 L2.2 3.6"/>',
-  skull: '<path fill-rule="evenodd" d="M-4.2 0 a4.2 4.2 0 1 0 8.4 0 a4.2 4.2 0 1 0 -8.4 0 Z M-1.7 -1.1 a0.75 0.95 0 1 0 0.02 0 Z M1.1 -1.1 a0.75 0.95 0 1 0 0.02 0 Z M-0.45 0.85 h0.9 v1.15 h-0.9 Z"/><path d="M-2.1 2.5 h4.2 v1.4 h-1 v0.9 h-2.2 v-0.9 h-1 Z"/>',
+  chevrons: '<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="#141A22" stroke-width="1.35" d="M-2.5 -1.35 L-0.85 0 L-2.5 1.35 M-0.55 -1.35 L1.1 0 L-0.55 1.35 M1.4 -1.35 L3.05 0 L1.4 1.35"/><path stroke="#F7F4EA" stroke-width="0.7" d="M-2.5 -1.35 L-0.85 0 L-2.5 1.35 M-0.55 -1.35 L1.1 0 L-0.55 1.35 M1.4 -1.35 L3.05 0 L1.4 1.35"/></g>',
+  skull: '<path fill-rule="evenodd" d="M-2.15 0 a2.15 2.15 0 1 0 4.3 0 a2.15 2.15 0 1 0 -4.3 0 Z M-0.95 -0.45 a0.42 0.52 0 1 0 0.02 0 Z M0.55 -0.45 a0.42 0.52 0 1 0 0.02 0 Z M-0.28 0.55 h0.56 v0.7 h-0.56 Z"/><path d="M-1.35 1.55 h2.7 v0.85 h-0.7 v0.55 h-1.3 v-0.55 h-0.7 Z"/>',
 };
 
 export interface TankPreviewLayer {
   id: string;
   part: TankPart;
   d: string;
+  outline: string;
   fill: string;
 }
 
@@ -74,12 +114,9 @@ export interface TankPreviewModel {
   title: string;
   viewBox: string;
   layers: TankPreviewLayer[];
+  shadow: string;
   strokes: readonly string[];
   decal: TankPreviewDecal | null;
-}
-
-function polygonPath(polygon: Polygon): string {
-  return polygon.map(([x, y], index) => `${index === 0 ? 'M' : 'L'}${x} ${y}`).join('') + 'Z';
 }
 
 function pointInConvex(x: number, y: number, polygon: Polygon): boolean {
@@ -127,14 +164,17 @@ export function describeTank(appearance: TankAppearance): TankPreviewModel {
   const points: Point[] = [];
   for (const part of ['treads', 'hull', 'turret', 'barrel'] as const) {
     const polygons = silhouette.parts[part];
+    const plate = silhouette.plates?.[part] ?? '';
     layers.push({
       id: chassis.layers[part],
       part,
-      d: polygons.map(polygonPath).join(''),
+      d: `${silhouette.paths[part]}${plate}`,
+      outline: silhouette.outlines?.[part] ?? silhouette.paths[part],
       fill: appearance.colors[part],
     });
     for (const polygon of polygons) points.push(...polygon);
   }
+  points.push(...silhouette.frame);
 
   let minX = Infinity;
   let minY = Infinity;
@@ -173,6 +213,7 @@ export function describeTank(appearance: TankAppearance): TankPreviewModel {
     title: `${chassis.label}. ${decalLabel}.`,
     viewBox,
     layers,
+    shadow: silhouette.shadow,
     strokes: silhouette.strokes,
     decal,
   };
@@ -181,11 +222,12 @@ export function describeTank(appearance: TankAppearance): TankPreviewModel {
 export function renderTankSvg(appearance: TankAppearance): string {
   const model = describeTank(appearance);
   const parts = model.layers.map((layer) => (
-    `<path id="${layer.id}" data-part="${layer.part}" fill="${layer.fill}" stroke="#10151C" stroke-width="0.8" stroke-linejoin="round" d="${layer.d}"/>`
+    `<path id="${layer.id}" data-part="${layer.part}" fill="${layer.fill}" d="${layer.d}"/>`
+    + `<path data-outline="${layer.part}" fill="none" stroke="#10151C" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" d="${layer.outline}"/>`
   )).join('');
   const strokes = model.strokes.map((d) => `<path data-detail="true" fill="none" d="${d}"/>`).join('');
   const decal = model.decal
     ? `<g data-layer="decal" data-decal="${model.decal.id}" transform="translate(${model.decal.x} ${model.decal.y}) rotate(${model.decal.rotationDeg}) scale(${model.decal.scale})" fill="#F4F1E6" stroke="#141A22" stroke-width="0.45" stroke-linejoin="round">${model.decal.markup}</g>`
     : '';
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${model.viewBox}" role="img" aria-label="${escapeAttr(model.title)}" overflow="visible">${parts}<g fill="none" stroke="#10151C" stroke-width="0.7" stroke-linecap="round">${strokes}</g>${decal}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${model.viewBox}" role="img" aria-label="${escapeAttr(model.title)}">${model.shadow}${parts}<g fill="none" stroke="#10151C" stroke-width="0.65" stroke-linecap="round">${strokes}</g>${decal}</svg>`;
 }
