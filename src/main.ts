@@ -2,11 +2,19 @@ import './style.css';
 import { createLocalSaveRepository } from './persistence/local-save-repository.ts';
 import { createLocalStorageAdapter } from './persistence/local-storage-adapter.ts';
 import { createHome } from './ui/home.ts';
-import { createLaboratoryPlaceholder } from './ui/laboratorio-placeholder.ts';
+import { createLaboratory } from './ui/laboratorio.ts';
 import { mountNavigation } from './ui/navigation.ts';
 
 const app = document.querySelector<HTMLElement>('#app');
 if (app) {
   const repository = createLocalSaveRepository(createLocalStorageAdapter());
-  mountNavigation(app, createHome(repository), createLaboratoryPlaceholder());
+  const home = createHome(repository);
+  const laboratory = createLaboratory(repository);
+  mountNavigation(app, {
+    home: home.element,
+    laboratory: laboratory.element,
+    reloadHome: () => home.reload(),
+    reloadLaboratory: () => laboratory.reload(),
+    confirmLeaveLaboratory: () => laboratory.confirmLeave(),
+  });
 }
