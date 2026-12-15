@@ -12,7 +12,7 @@ Aplicación web TypeScript/Vite reproducible: pantalla de inicio, navegación al
 | --- | --- |
 | D1 | Solo `vite` y `typescript` como devDependencies. Pruebas con `node --test`. |
 | D2 | `lint` = `tsc --noEmit` + reglas propias (p. ej. ningún componente toca `localStorage`). Documentado en README. |
-| D3 | Pruebas `.mjs` con `node --test` (Node 24+); importan el TypeScript sin precompilar ni añadir paquetes. |
+| D3 | Pruebas en `tests/*.test.ts` con `node --test` (Node 24). Sin precompilar ni añadir paquetes. |
 | D4 | Commits pequeños por fase en `step-00-fundamentos`. Sin merge/push. |
 | D5 | Inicio: marca «POC-AI», enlace «Laboratorio», instrucción breve, créditos 2026. |
 | D6 | Placeholder Laboratorio: título, aviso fase 01, enlace a Inicio. |
@@ -59,9 +59,10 @@ Aplicación web TypeScript/Vite reproducible: pantalla de inicio, navegación al
 │       ├── laboratorio-placeholder.ts
 │       └── navigation.ts
 ├── tests/
-│   ├── catalog.test.mjs
-│   ├── local-storage-adapter.test.mjs
-│   └── memory-adapter.test.mjs
+│   ├── node-modules.d.ts
+│   ├── catalog.test.ts
+│   ├── local-storage-adapter.test.ts
+│   └── memory-adapter.test.ts
 └── docs/plans/step-00-fundamentos.md
 ```
 
@@ -110,6 +111,25 @@ Aplicación web TypeScript/Vite reproducible: pantalla de inicio, navegación al
   el borrado o fallar la operación, y solo lo elimina al confirmar.
 - Verificar que `docs/specs` no cambió y que el árbol de trabajo queda limpio
   en `step-00-fundamentos`; sin push ni merge.
+
+## Verificación en navegador
+
+15 de diciembre de 2026. `npm run dev` sirvió la aplicación en
+`http://localhost:5173/`. La comprobación se hizo en Microsoft Edge, solo con
+Tab y Enter. El ratón no cambió de control. No hubo excepciones en consola ni
+hizo falta corregir la interfaz.
+
+| Viewport | Acción con teclado | Resultado |
+| --- | --- | --- |
+| 1280 × 720 | Carga de Inicio | Aviso de pantalla estrecha oculto. Sin desplazamiento horizontal. |
+| 1280 × 720 | Tab | Foco visible en «Entrar al Laboratorio»: anillo sólido de 2 px, `#7EB6FF`, separado 3 px. |
+| 1280 × 720 | Enter | Abre `#/laboratorio`. El título «Laboratorio de Tanques» queda enfocado y con anillo visible. |
+| 1280 × 720 | Tab | Foco visible en «Volver a Inicio», con el mismo anillo. |
+| 1280 × 720 | Enter | Vuelve a `#/`. El título «POC-AI» queda enfocado y con anillo visible. |
+| 1024 × 720 | Ninguna | El aviso sigue oculto. |
+| 1023 × 720 | Ninguna | Aparece «Pantalla estrecha: se recomienda un ancho de al menos 1024 px.» |
+| 800 × 720 | Ninguna | El aviso sigue visible. |
+| 1280 × 720 | Ninguna | El aviso vuelve a ocultarse. |
 
 ## Fuera de alcance
 
