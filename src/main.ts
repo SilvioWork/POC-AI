@@ -1,11 +1,12 @@
 import './style.css';
+import { createLocalSaveRepository } from './persistence/local-save-repository.ts';
+import { createLocalStorageAdapter } from './persistence/local-storage-adapter.ts';
+import { createHome } from './ui/home.ts';
+import { createLaboratoryPlaceholder } from './ui/laboratorio-placeholder.ts';
+import { mountNavigation } from './ui/navigation.ts';
 
-const app = document.querySelector<HTMLDivElement>('#app');
+const app = document.querySelector<HTMLElement>('#app');
 if (app) {
-  app.innerHTML = `
-    <main class="screen">
-      <h1 class="brand">POC-AI</h1>
-      <p class="lede">Scaffold del Step 00. La UI completa llega en las siguientes fases.</p>
-    </main>
-  `;
+  const repository = createLocalSaveRepository(createLocalStorageAdapter());
+  mountNavigation(app, createHome(repository), createLaboratoryPlaceholder());
 }
