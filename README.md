@@ -1,9 +1,9 @@
-# POC-AI · Fundamentos
+# POC-AI · Laboratorio de Tanques
 
-Prototipo web de artillería arcade por turnos. La fase 00 incluye Inicio, un
-aviso de estado del guardado local y un enlace al Laboratorio de Tanques. El
-Laboratorio solo anuncia la fase 01 y permite volver a Inicio. No hay editor,
-combate, cuentas ni backend.
+Prototipo web de artillería arcade por turnos. Inicio muestra la marca, el
+estado del guardado local y la entrada al Laboratorio. En el Laboratorio se
+crea un perfil con alias, se equipa el chasis, los colores y la marca, y el
+aspecto se guarda solo en este navegador. No hay combate, cuentas ni backend.
 
 ## Arranque
 
@@ -37,20 +37,23 @@ npm run build
 - `build`: genera `dist/`; `npm run preview` permite revisarlo localmente.
 
 Para comprobar la interfaz, navega con Tab y Enter de Inicio al Laboratorio y
-de vuelta. Verifica el foco visible, el aviso solo por debajo de 1024 px y la
-preferencia de movimiento reducido. La interfaz sigue funcionando si falla la
-lectura del guardado.
+de vuelta. En el Laboratorio, escribe un alias de 3 a 16 caracteres, cambia
+chasis, color y marca, espera el estado Guardado y recarga: el perfil debe
+reaparecer. Verifica el foco visible, el aviso solo por debajo de 1024 px y
+la preferencia de movimiento reducido. Si el guardado no se puede leer, Inicio
+conserva el aviso de recuperación y el Laboratorio no crea otro perfil.
 
 ## Código y datos
 
-- `src/ui/`: Inicio, Laboratorio provisional y navegación por fragmento
+- `src/ui/`: Inicio, Laboratorio y navegación por fragmento
   (`#/` y `#/laboratorio`).
+- `src/laboratorio/`: previsualización SVG por capas y autoguardado del editor.
 - `src/style.css`: tokens de color, tipografía, espaciado y foco.
 - `src/catalog/`: catálogo versionado con IDs estables, declaraciones de capas
-  y anclajes, paleta y aspecto por defecto. El renderizado SVG corresponde al
-  Laboratorio de la fase 01.
+  y anclajes, paleta y aspecto por defecto.
 - `src/types/save.ts` y `src/persistence/`: contratos v1, validación, repositorio
-  JSON y adaptadores intercambiables para navegador y pruebas.
+  JSON y adaptadores intercambiables para navegador y pruebas. Solo el adaptador
+  de navegador accede a `localStorage`.
 
 El navegador usa un solo documento en la clave `poc-ai.save`. Inicio solo
 consulta su estado: no crea perfiles ni escribe al arrancar. Un error de
@@ -59,5 +62,6 @@ desconocida, se conserva hasta que se confirme su borrado. No se migra a v2
 en esta fase.
 
 Referencias: [spec 00](docs/specs/00_fundamentos.md),
-[catálogo inicial](docs/specs/01_laboratorio_de_tanques.md) y
-[plan de la fase](docs/plans/step-00-fundamentos.md).
+[Laboratorio](docs/specs/01_laboratorio_de_tanques.md),
+[plan de fundamentos](docs/plans/step-00-fundamentos.md) y
+[plan del laboratorio](docs/plans/step-01-laboratorio.md).

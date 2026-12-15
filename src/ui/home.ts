@@ -1,13 +1,6 @@
 import type { LocalLoadResult, LocalSaveRepository } from '../persistence/local-save-repository.ts';
 import { LAB_HASH } from './navigation.ts';
-
-type UnavailableReason = Extract<LocalLoadResult, { kind: 'unavailable' }>['reason'];
-
-const WARNINGS: Record<UnavailableReason, string> = {
-  io: 'No se pudo acceder al guardado local. Puedes reintentar la lectura.',
-  invalid: 'El guardado local no es válido. No se ha modificado. Puedes borrarlo para volver a empezar.',
-  'unsupported-version': 'Esta versión del juego no reconoce el formato de tu guardado. No se ha modificado. Puedes conservarlo o borrarlo para volver a empezar.',
-};
+import { SAVE_RECOVERY_COPY } from './recovery-copy.ts';
 
 export function createHome(repository: LocalSaveRepository) {
   const view = document.createElement('main');
@@ -16,7 +9,7 @@ export function createHome(repository: LocalSaveRepository) {
     <header>
       <p class="eyebrow">Prototipo · Fase 00</p>
       <h1 class="brand" tabindex="-1">POC-AI</h1>
-      <p class="lede">Artillería arcade por turnos. Abre el Laboratorio para ver el estado de la próxima fase.</p>
+      <p class="lede">Artillería arcade por turnos. Entra al Laboratorio para crear tu perfil y equipar tu tanque.</p>
     </header>
     <a class="btn btn-primary" href="${LAB_HASH}">Entrar al Laboratorio</a>
 
@@ -65,7 +58,7 @@ export function createHome(repository: LocalSaveRepository) {
     retry.hidden = !(invalid && result.reason === 'io');
     remove.hidden = !(invalid && result.reason !== 'io');
     message.textContent = invalid
-      ? WARNINGS[result.reason]
+      ? SAVE_RECOVERY_COPY[result.reason]
       : result.kind === 'ready'
         ? 'Guardado local disponible.'
         : afterClear ? 'Guardado borrado. No hay un perfil guardado.' : 'No hay un perfil guardado en este navegador.';
@@ -108,5 +101,5 @@ export function createHome(repository: LocalSaveRepository) {
   });
 
   void read();
-  return view;
+  return { element: view, reload: () => read() };
 }
