@@ -6,6 +6,7 @@ declare module 'node:assert/strict' {
   interface Assert {
     equal(actual: unknown, expected: unknown, message?: string | Error): void;
     deepEqual(actual: unknown, expected: unknown, message?: string | Error): void;
+    throws(block: () => unknown, error?: RegExp | { name?: string }): void;
     rejects(
       block: Promise<unknown> | (() => Promise<unknown>),
       error?: RegExp | { name?: string },
@@ -18,4 +19,9 @@ declare module 'node:assert/strict' {
 
 declare module 'node:crypto' {
   export function randomUUID(): string;
+}
+
+declare module 'node:fs' {
+  export function readdirSync(path: URL): string[];
+  export function readFileSync(path: URL, encoding: 'utf8'): string;
 }
