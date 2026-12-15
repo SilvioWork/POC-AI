@@ -12,7 +12,7 @@ Aplicación web TypeScript/Vite reproducible: pantalla de inicio, navegación al
 | --- | --- |
 | D1 | Solo `vite` y `typescript` como devDependencies. Pruebas con `node --test`. |
 | D2 | `lint` = `tsc --noEmit` + reglas propias (p. ej. ningún componente toca `localStorage`). Documentado en README. |
-| D3 | Pruebas en TypeScript nativo (Node 24). Si hace falta precompilar, documentar con `tsc`. |
+| D3 | Pruebas `.mjs` con `node --test` (Node 24+); importan el TypeScript sin precompilar ni añadir paquetes. |
 | D4 | Commits pequeños por fase en `step-00-fundamentos`. Sin merge/push. |
 | D5 | Inicio: marca «POC-AI», enlace «Laboratorio», instrucción breve, créditos 2026. |
 | D6 | Placeholder Laboratorio: título, aviso fase 01, enlace a Inicio. |
@@ -23,14 +23,14 @@ Aplicación web TypeScript/Vite reproducible: pantalla de inicio, navegación al
 | D11 | CSS respeta `prefers-reduced-motion`. |
 | D12 | UI y README en español. |
 
-## Estructura prevista
+## Estructura del paso
 
 ```text
 /
 ├── index.html
 ├── package.json
+├── package-lock.json
 ├── tsconfig.json
-├── tsconfig.node.json
 ├── vite.config.ts
 ├── README.md
 ├── scripts/
@@ -38,10 +38,9 @@ Aplicación web TypeScript/Vite reproducible: pantalla de inicio, navegación al
 ├── src/
 │   ├── main.ts
 │   ├── style.css                # tokens + reduced-motion
-│   ├── app.ts                   # arranque, carga, montaje
-│   ├── router.ts                # hash routing
+│   ├── vite-env.d.ts
 │   ├── types/
-│   │   └── save.ts              # contratos LocalSaveV1, etc.
+│   │   └── save.ts              # contratos del documento
 │   ├── catalog/
 │   │   ├── types.ts
 │   │   ├── chassis.ts
@@ -51,16 +50,18 @@ Aplicación web TypeScript/Vite reproducible: pantalla de inicio, navegación al
 │   │   ├── index.ts
 │   │   └── validate.ts
 │   ├── persistence/
-│   │   ├── types.ts             # LocalLoadResult, LocalSaveRepository
+│   │   ├── local-save-repository.ts
 │   │   ├── validate-save.ts
-│   │   ├── memory-repository.ts
-│   │   └── local-storage-repository.ts
+│   │   ├── memory-adapter.ts
+│   │   └── local-storage-adapter.ts
 │   └── ui/
 │       ├── home.ts
-│       └── laboratorio.ts       # placeholder
+│       ├── laboratorio-placeholder.ts
+│       └── navigation.ts
 ├── tests/
-│   ├── catalog-validate.test.ts
-│   └── memory-repository.test.ts
+│   ├── catalog.test.mjs
+│   ├── local-storage-adapter.test.mjs
+│   └── memory-adapter.test.mjs
 └── docs/plans/step-00-fundamentos.md
 ```
 
@@ -99,12 +100,16 @@ Aplicación web TypeScript/Vite reproducible: pantalla de inicio, navegación al
 - Ejecutar `npm install`, `typecheck`, `lint`, `test`, `build`; corregir hasta pasar.
 - Commit: `test: pruebas de catalogo y persistencia con lint y readme`
 
-## Criterios de cierre
+## Verificación de cierre
 
-- [ ] `npm install` / `npm run typecheck` / `lint` / `test` / `build` pasan.
-- [ ] Inicio y Laboratorio por hash; teclado y foco.
-- [ ] Componentes UI no usan `localStorage` (regla de lint).
-- [ ] Árbol git limpio en `step-00-fundamentos`; sin push ni merge.
+- Ejecutar `npm install`, `npm run dev`, `npm run typecheck`, `npm run lint`,
+  `npm test` y `npm run build` en una copia limpia.
+- Comprobar Inicio y Laboratorio con teclado y foco, el umbral de 1024 px y
+  el movimiento reducido.
+- Comprobar que la recuperación conserva el documento al abrirlo, cancelar
+  el borrado o fallar la operación, y solo lo elimina al confirmar.
+- Verificar que `docs/specs` no cambió y que el árbol de trabajo queda limpio
+  en `step-00-fundamentos`; sin push ni merge.
 
 ## Fuera de alcance
 

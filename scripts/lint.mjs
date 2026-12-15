@@ -1,66 +1,31 @@
 import { spawnSync } from 'node:child_process';
-import { readdir, readFile } from 'node:fs/promises';
-import path from 'node:path';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const uiDir = path.join(root, 'src', 'ui');
+const root = fileURLToPath(new URL('../', import.meta.url));
+const source = join(root, 'src');
+const storageAdapter = join(source, 'persistence', 'local-storage-adapter.ts');
+const tsc = fileURLToPath(import.meta.resolve('typescript/bin/tsc'));
+const types = spawnSync(process.execPath, [tsc, '--noEmit'], { cwd: root, stdio: 'inherit' });
+if (types.error) throw types.error;
+if (types.status !== 0) process.exit(types.status ?? 1);
 
-function runTypecheck() {
-  const result = spawnSync('npx', ['tsc', '--noEmit'], {
-    cwd: root,
-    stdio: 'inherit',
-    shell: true,
-  });
-  if (result.status !== 0) {
-    process.exit(result.status ?? 1);
-  }
-}
+for (const entry of readdirSync(source, { recursive: true, withFileTypes: true })) {
+  if (!entry.isFile() || !/\.tsx?$/.test(entry.name)) continue;
+  const path = join(entry.parentPath, entry.name);
+  if (path === storageAdapter) continue;
 
-async function collectTsFiles(dir) {
-  /** @type {string[]} */
-  const files = [];
-  let entries;
-  try {
-    entries = await readdir(dir, { withFileTypes: true });
-  } catch (error) {
-    if (error && typeof error === 'object' && 'code' in error && error.code === 'ENOENT') {
-      return files;
+  const file = ts.createSourceFile(path, readFileSync(path, 'utf8'), ts.ScriptTarget.Latest, true);
+  function visit(node) {
+    if ((ts.isIdentifier(node) || ts.isStringLiteralLike(node)) && node.text === 'localStorage') {
+      const { line, character } = file.getLineAndCharacterOfPosition(node.getStart(file));
+      console.error(`${relative(root, path)}:${line + 1}:${character + 1}: usa LocalSaveRepository; el acceso a localStorage pertenece al adaptador.`);
+      process.exitCode = 1;
     }
-    throw error;
+    ts.forEachChild(node, visit);
   }
-
-  for (const entry of entries) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      files.push(...(await collectTsFiles(full)));
-    } else if (entry.isFile() && /\.tsx?$/.test(entry.name)) {
-      files.push(full);
-    }
-  }
-  return files;
+  visit(file);
 }
-
-async function assertNoDirectLocalStorageInUi() {
-  const files = await collectTsFiles(uiDir);
-  const offenders = [];
-
-  for (const file of files) {
-    const source = await readFile(file, 'utf8');
-    if (/\blocalStorage\b/.test(source)) {
-      offenders.push(path.relative(root, file));
-    }
-  }
-
-  if (offenders.length > 0) {
-    console.error(
-      'Lint: los componentes de UI no deben acceder a localStorage. Usa LocalSaveRepository.\n' +
-        offenders.map((f) => `  - ${f}`).join('\n'),
-    );
-    process.exit(1);
-  }
-}
-
-runTypecheck();
-await assertNoDirectLocalStorageInUi();
-console.log('Lint OK: tipos y reglas propias.');
+if (!process.exitCode) console.log('Lint OK: tipos y reglas propias.');
