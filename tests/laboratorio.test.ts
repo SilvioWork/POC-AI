@@ -87,10 +87,21 @@ test('los estados de guardado usan los textos del laboratorio', () => {
   assert.equal(SAVE_STATUS_LABEL.error, 'No se pudo guardar');
 });
 
-test('las siluetas son distintas y cada marca cae dentro de su chasis', () => {
+test('las siluetas son distintas y cada marca cae dentro del casco o de la torreta dibujados', () => {
   const signatures = CHASSIS.map((chassis) => describeTank(tank({ chassisId: chassis.id, decalId: null })).layers.map((layer) => layer.d).join('|'));
   assert.equal(new Set(signatures).size, 3);
   for (const chassis of CHASSIS) {
+    const plain = describeTank(tank({ chassisId: chassis.id, decalId: null }));
+    for (const part of ['hull', 'turret'] as const) {
+      const layer = plain.layers.find((item) => item.part === part);
+      assert.equal(layer !== undefined, true, `${chassis.id}/${part}`);
+      if (!layer) throw new Error(`${chassis.id}/${part}`);
+      assert.equal(/[ACQHVSTacqhvst]/.test(layer.d), false, `${chassis.id}/${part}`);
+    }
+    const bare = renderTankSvg(tank({ chassisId: chassis.id, decalId: null }));
+    assert.equal(bare.includes('data-detail="wheel"'), true, chassis.id);
+    assert.equal(bare.includes('data-detail="muzzle"'), true, chassis.id);
+    if (chassis.id === 'bulwark') assert.equal(bare.includes('data-detail="plate"'), true);
     for (const decal of DECALS) {
       assert.equal(decalStaysOnTank(chassis.id, decal.id), true, `${chassis.id}/${decal.id}`);
       const model = describeTank(tank({ chassisId: chassis.id, decalId: decal.id }));
