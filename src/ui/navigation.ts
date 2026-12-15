@@ -1,70 +1,74 @@
 export const HOME_HASH = '#/';
 export const LAB_HASH = '#/laboratorio';
+export const ARENA_HASH = '#/arena';
 
-type Route = 'home' | 'laboratory';
+type Route = 'home' | 'laboratory' | 'arena';
 
 export interface NavigationHost {
   home: HTMLElement;
   laboratory: HTMLElement;
+  arena: HTMLElement;
   reloadHome?: () => Promise<void>;
   reloadLaboratory?: () => Promise<void>;
   confirmLeaveLaboratory?: () => Promise<boolean>;
+  enterArena: () => Promise<void>;
+  leaveArena: () => void;
+  confirmLeaveArena: () => Promise<boolean>;
 }
 
 export function mountNavigation(root: HTMLElement, screens: NavigationHost) {
-  const { home, laboratory } = screens;
+  const { home, laboratory, arena } = screens;
+  const elements = { home, laboratory, arena };
+  const hashes: Record<Route, string> = { home: HOME_HASH, laboratory: LAB_HASH, arena: ARENA_HASH };
   const titles: Record<Route, string> = {
     home: 'POC-AI',
     laboratory: 'Laboratorio de Tanques · POC-AI',
+    arena: 'Arena local · POC-AI',
   };
   let active: Route | undefined;
   let busy = false;
 
   function routeFromHash(): Route {
-    return window.location.hash === LAB_HASH ? 'laboratory' : 'home';
+    const { hash } = window.location;
+    return hash === LAB_HASH ? 'laboratory' : hash === ARENA_HASH ? 'arena' : 'home';
   }
 
   async function apply(route: Route) {
     const previous = active;
-    if (previous && previous !== route) {
-      const leaving = previous === 'home' ? home : laboratory;
-      leaving.querySelectorAll('dialog[open]').forEach((dialog) => {
-        if (dialog instanceof HTMLDialogElement) dialog.close('cancel');
-      });
+    if (previous) {
+      for (const dialog of elements[previous].querySelectorAll<HTMLDialogElement>('dialog[open]')) dialog.close('cancel');
+      if (previous === 'arena') screens.leaveArena();
     }
 
-    home.hidden = route !== 'home';
-    laboratory.hidden = route !== 'laboratory';
-    document.title = titles[route];
-    if (route === 'home' && previous === 'laboratory') await screens.reloadHome?.();
-    if (route === 'laboratory' && previous === 'home') await screens.reloadLaboratory?.();
     active = route;
-    if (previous && previous !== route) {
-      (route === 'home' ? home : laboratory).querySelector('h1')?.focus();
-    }
+    for (const [name, element] of Object.entries(elements)) element.hidden = name !== route;
+    document.title = titles[route];
+    if (previous) elements[route].querySelector('h1')?.focus();
+    if (route === 'arena') await screens.enterArena();
+    else if (previous && route === 'home') await screens.reloadHome?.();
+    else if (previous && route === 'laboratory') await screens.reloadLaboratory?.();
   }
 
   async function render() {
     if (busy) return;
     busy = true;
     try {
-      const route = routeFromHash();
-      if (route === active) return;
-      if (active === 'laboratory' && route === 'home' && screens.confirmLeaveLaboratory) {
-        const allowed = await screens.confirmLeaveLaboratory();
-        if (!allowed) {
-          if (window.location.hash !== LAB_HASH) window.location.hash = LAB_HASH;
-          return;
+      while (routeFromHash() !== active) {
+        const confirm = active === 'arena' ? screens.confirmLeaveArena
+          : active === 'laboratory' ? screens.confirmLeaveLaboratory : undefined;
+        if (active && confirm && !await confirm()) {
+          if (routeFromHash() !== active) window.history.replaceState(window.history.state, '', hashes[active]);
+          break;
         }
+        const route = routeFromHash();
+        if (route !== active) await apply(route);
       }
-      if (routeFromHash() !== route) return;
-      await apply(route);
     } finally {
       busy = false;
     }
   }
 
-  root.replaceChildren(home, laboratory);
+  root.replaceChildren(home, laboratory, arena);
   window.addEventListener('hashchange', () => {
     void render();
   });
