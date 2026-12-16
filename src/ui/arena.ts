@@ -3,6 +3,7 @@ import {
   AIM_LIMITS, ARENA_SCENARIO, loadPilots, MAP_NAME, MAX_TURNS, newArena, WEAPONS,
 } from '../arena/session.ts';
 import type { ArenaSession } from '../arena/session.ts';
+import { effectiveBarrelAngle, IMPACT } from '../arena/visuals.ts';
 import type { Point, ShotResolution, TankSlot, WeaponId } from '../combat/index.ts';
 import { renderTankSvg } from '../laboratorio/preview.ts';
 import type { LocalSaveRepository } from '../persistence/local-save-repository.ts';
@@ -14,6 +15,10 @@ const ALL_WEAPONS = [...FINITE, 'basic'] as const;
 const MIN_WIDTH = '(min-width: 1024px)';
 const STEP_MS = 1000 / 120;
 const sideLabel = (slot: TankSlot) => `J${slot + 1}`;
+
+function shownState({ phase, shot, state }: ArenaSession) {
+  return phase === 'flight' && shot ? shot.before : state;
+}
 
 function icon(id: WeaponId) {
   return `<span class="arena-weapon-icon" aria-hidden="true">${WEAPONS[id].icon}</span>`;
@@ -153,6 +158,7 @@ export function createArena(repository: LocalSaveRepository) {
   let feedback = '';
   let guide: readonly Point[] = [];
   let elapsed = 0;
+  let visualTime = 0;
   let since = 0;
   let frame = 0;
   let timeout = 0;
@@ -160,13 +166,23 @@ export function createArena(repository: LocalSaveRepository) {
   function redraw() {
     if (!session || !canDraw || match.hidden || view.hidden) return;
     const { phase, shot } = session;
+    const shown = shownState(session);
+    const { matches: still } = reduced;
+    const current = session;
+    const pose = (slot: TankSlot) => {
+      const { angle, weapon } = current.aimFor(slot);
+      return { angle: effectiveBarrelAngle(shown.scenario, angle, weapon), health: shown.players[slot].health };
+    };
     field.draw({
       active: session.activeSlot,
+      tanks: [pose(0), pose(1)],
+      time: visualTime,
+      still,
       guide,
-      flight: phase === 'flight' && shot && !reduced.matches
-        ? { path: shot.resolution.trajectory, sample: elapsed / STEP_MS } : undefined,
+      flight: phase === 'flight' && shot && !still
+        ? { path: shot.resolution.trajectory, sample: elapsed / STEP_MS, shooter: shot.shooter, elapsed } : undefined,
       impact: phase === 'impact' && shot
-        ? { shot: shot.resolution, progress: Math.min(1, elapsed / duration()), still: reduced.matches } : undefined,
+        ? { shot: shot.resolution, shooter: shot.shooter, progress: Math.min(1, elapsed / duration()), still } : undefined,
     });
   }
 
@@ -203,7 +219,7 @@ export function createArena(repository: LocalSaveRepository) {
     if (!session) return;
 
     const { activeSlot, phase, paused, shot, state } = session;
-    const shown = phase === 'flight' && shot ? shot.before : state;
+    const shown = shownState(session);
     query('[data-wind]').textContent = windText(session.wind);
     query('[data-first]').textContent = `Empieza ${sideLabel(session.firstSlot)} · ${session.pilots[session.firstSlot].name}`;
     query('[data-turns]').textContent = `Turnos consumidos: ${session.turns}/${MAX_TURNS}`;
@@ -250,7 +266,7 @@ export function createArena(repository: LocalSaveRepository) {
   }
 
   function duration() {
-    if (session?.phase === 'impact') return reduced.matches ? 300 : 420;
+    if (session?.phase === 'impact') return reduced.matches ? IMPACT.stillDurationMs : IMPACT.durationMs;
     if (session?.shot && !reduced.matches) return (session.shot.resolution.trajectory.length - 1) * STEP_MS;
     return 0;
   }
@@ -269,6 +285,7 @@ export function createArena(repository: LocalSaveRepository) {
     elapsed = 0;
     render();
     if (session.phase === 'result' && wide.matches) resultTitle.focus();
+    play();
   }
 
   function advance() {
@@ -287,34 +304,39 @@ export function createArena(repository: LocalSaveRepository) {
 
   function tick(now: number) {
     frame = 0;
-    if (!session?.shot || session.paused) return;
-    elapsed += Math.max(0, now - since);
+    if (!session || session.paused || view.hidden) return;
+    const delta = Math.max(0, now - since);
     since = now;
-    if (elapsed >= duration()) {
-      advance();
-      return;
+    if (!reduced.matches) visualTime += delta;
+    if (session.shot) {
+      elapsed += delta;
+      if (elapsed >= duration()) {
+        advance();
+        return;
+      }
     }
-    repaint();
-    if (session.shot) frame = requestAnimationFrame(tick);
+    if (!reduced.matches) repaint();
+    if (!frame && canDraw && (!reduced.matches || session?.shot)) frame = requestAnimationFrame(tick);
   }
 
   function play() {
-    if (!session?.shot || session.paused) return;
+    stopClock();
+    if (!session || session.paused) return;
     if (!canDraw) {
       finishPresentation();
       return;
     }
-    stopClock();
-    const remaining = duration() - elapsed;
-    if (remaining <= 0) {
+    const remaining = session.shot ? duration() - elapsed : null;
+    if (remaining !== null && remaining <= 0) {
       advance();
       return;
     }
+    if (remaining === null && reduced.matches) return;
     since = performance.now();
     try {
       frame = requestAnimationFrame(tick);
       // Si el navegador no entrega frames, se presenta el resultado ya resuelto.
-      timeout = window.setTimeout(advance, remaining + 200);
+      if (remaining !== null) timeout = window.setTimeout(advance, remaining + 200);
     } catch {
       finishPresentation();
     }
@@ -324,10 +346,12 @@ export function createArena(repository: LocalSaveRepository) {
     stopClock();
     session = next;
     elapsed = 0;
+    visualTime = 0;
     feedback = '';
     field.equip([next.pilots[0].tank, next.pilots[1].tank]);
     render();
     status.focus();
+    play();
   }
 
   function fire() {

@@ -249,6 +249,7 @@ export interface TankPreviewModel {
   title: string;
   viewBox: string;
   groundAnchor: Point;
+  treadWidth: number;
   layers: TankPreviewLayer[];
   shadow: string;
   strokes: readonly string[];
@@ -412,6 +413,7 @@ export function describeTank(appearance: TankAppearance): TankPreviewModel {
       (silhouette.parts.treads[0][0][0] + silhouette.parts.treads[0][1][0]) / 2,
       silhouette.parts.treads[0][2][1],
     ],
+    treadWidth: silhouette.parts.treads[0][1][0] - silhouette.parts.treads[0][0][0],
     layers,
     shadow: silhouette.shadow,
     strokes: silhouette.strokes,
@@ -437,4 +439,13 @@ export function renderTankModelSvg(model: TankPreviewModel): string {
     ? `<g data-layer="decal" data-decal="${model.decal.id}" transform="translate(${model.decal.x} ${model.decal.y}) rotate(${model.decal.rotationDeg}) scale(${model.decal.scale})" fill="#F4F1E6" stroke="#141A22" stroke-width="0.45" stroke-linejoin="round">${model.decal.markup}</g>`
     : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${model.viewBox}" role="img" aria-label="${escapeAttr(model.title)}">${model.shadow}${parts}${strokes}${decal}</svg>`;
+}
+
+export function renderArenaTankLayers(model: TankPreviewModel) {
+  return {
+    body: renderTankModelSvg({ ...model, layers: model.layers.filter(({ part }) => part !== 'barrel') }),
+    barrel: renderTankModelSvg({
+      ...model, layers: model.layers.filter(({ part }) => part === 'barrel'), shadow: '', strokes: [], decal: null,
+    }),
+  };
 }
