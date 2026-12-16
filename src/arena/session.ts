@@ -111,6 +111,20 @@ export class ArenaSession {
     return choices.includes(selected) ? selected : choices[0] ?? selected;
   }
 
+  aimFor(slot: TankSlot): Readonly<{ angle: number; weapon: WeaponId }> {
+    if (this.phase === 'aiming' && slot === this.activeSlot) {
+      return { angle: this.aim.angle, weapon: this.weapon };
+    }
+    // También conserva el arma realmente disparada si la selección cayó al básico
+    // (o a otra arma finita) al agotar el inventario.
+    const { actions } = this.state.replay;
+    for (let i = actions.length - 1; i >= 0; i--) {
+      const { playerId, angle, weaponId } = actions[i];
+      if (playerId === PLAYER_IDS[slot]) return { angle, weapon: weaponId };
+    }
+    return { angle: this.#aim[slot].angle, weapon: this.#weapon[slot] };
+  }
+
   get availableWeapons(): readonly WeaponId[] {
     const slot = this.activeSlot;
     if (slot === null || this.phase !== 'aiming') return [];
