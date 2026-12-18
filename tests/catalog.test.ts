@@ -12,7 +12,7 @@ import {
 test('el catálogo inicial conserva versión, IDs estables, paleta y aspecto por defecto', () => {
   assert.equal(CATALOG.version, '1.0.0');
   assert.deepEqual(CATALOG.chassis.map(({ id }) => id), ['scout', 'bulwark', 'striker']);
-  assert.deepEqual(CATALOG.decals.map(({ id }) => id), ['bolt', 'shark', 'star', 'chevrons', 'skull']);
+  assert.deepEqual(CATALOG.decals.map(({ id }) => id), ['bolt', 'shark', 'star', 'chevrons', 'skull', 'dune-veteran']);
   assert.deepEqual(INITIAL_UNLOCKS, {
     ownedChassisIds: ['scout', 'bulwark', 'striker'],
     ownedDecalIds: ['bolt', 'shark', 'star', 'chevrons', 'skull'],

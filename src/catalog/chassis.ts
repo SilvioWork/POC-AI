@@ -27,6 +27,7 @@ export const CHASSIS: readonly ChassisDefinition[] = [
       star: { x: 37, y: 23, scale: 0.88, rotationDeg: 0 },
       chevrons: { x: 32, y: 41, scale: 0.9, rotationDeg: 0 },
       skull: { x: 42, y: 36.5, scale: 0.86, rotationDeg: 0 },
+      'dune-veteran': { x: 40, y: 38.5, scale: 0.86, rotationDeg: 0 },
     }),
   },
   {
@@ -45,6 +46,7 @@ export const CHASSIS: readonly ChassisDefinition[] = [
       star: { x: 54, y: 22, scale: 1.05, rotationDeg: 0 },
       chevrons: { x: 34, y: 43, scale: 1.05, rotationDeg: 0 },
       skull: { x: 56, y: 42, scale: 1.05, rotationDeg: 0 },
+      'dune-veteran': { x: 56, y: 41, scale: 1.05, rotationDeg: 0 },
     }),
   },
   {
@@ -63,6 +65,7 @@ export const CHASSIS: readonly ChassisDefinition[] = [
       star: { x: 46, y: 26, scale: 0.9, rotationDeg: 0 },
       chevrons: { x: 32, y: 41, scale: 0.95, rotationDeg: 0 },
       skull: { x: 50, y: 38.5, scale: 0.92, rotationDeg: 0 },
+      'dune-veteran': { x: 48, y: 39, scale: 0.92, rotationDeg: 0 },
     }),
   },
 ] as const;

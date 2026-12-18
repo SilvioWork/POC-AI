@@ -10,7 +10,7 @@ import { decalStaysOnTank, describeTank, renderTankSvg } from '../src/laboratori
 import { inspectAlias } from '../src/persistence/alias.ts';
 import { createLocalSaveRepository, type LocalSaveRepository } from '../src/persistence/local-save-repository.ts';
 import { createMemoryAdapter } from '../src/persistence/memory-adapter.ts';
-import type { LocalSaveV1, TankAppearance } from '../src/types/save.ts';
+import type { LocalSaveV2, TankAppearance } from '../src/types/save.ts';
 
 const PROFILE_ID = '00000000-0000-4000-8000-000000000001';
 
@@ -160,7 +160,7 @@ test('la primera visita muestra el diseño recomendado y no escribe hasta un ali
   assert.equal(memory.adapter.read(), null);
   clock.tick(1);
   await lab.whenIdle();
-  const save = JSON.parse(memory.adapter.read()!) as LocalSaveV1;
+  const save = JSON.parse(memory.adapter.read()!) as LocalSaveV2;
   assert.equal(save.profile.displayName, 'Rex');
   assert.equal(save.profile.selectedTank.chassisId, 'bulwark');
   assert.deepEqual(save.unlocks, INITIAL_UNLOCKS);
@@ -416,9 +416,9 @@ test('un guardado ilegible entra en recuperación y no se pisa con un perfil nue
   await invalid.lab.whenIdle();
   assert.equal(invalid.memory.adapter.read(), corrupt);
 
-  const future = await boot('{"schemaVersion":2}');
+  const future = await boot('{"schemaVersion":3}');
   assert.equal(future.lab.getState().recoveryReason, 'unsupported-version');
-  assert.equal(future.memory.adapter.read(), '{"schemaVersion":2}');
+  assert.equal(future.memory.adapter.read(), '{"schemaVersion":3}');
 
   const io = await boot();
   io.memory.setFailure('read');
@@ -433,8 +433,8 @@ test('un guardado ilegible entra en recuperación y no se pisa con un perfil nue
 
 test('un fixture con objetos no poseídos los deja bloqueados', async () => {
   const { repository, lab } = await boot();
-  const fixture: LocalSaveV1 = {
-    schemaVersion: 1,
+  const fixture: LocalSaveV2 = {
+    schemaVersion: 2,
     profile: {
       id: '00000000-0000-4000-8000-0000000000aa',
       displayName: 'Ada',
@@ -444,6 +444,7 @@ test('un fixture con objetos no poseídos los deja bloqueados', async () => {
       ownedChassisIds: ['scout', 'bulwark'],
       ownedDecalIds: ['bolt', 'star'],
     },
+    campaign: { completedNodeIds: [] },
   };
   await repository.save(fixture);
   await lab.load();

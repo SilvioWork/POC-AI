@@ -6,16 +6,17 @@ import { DEFAULT_TANK, INITIAL_UNLOCKS } from '../src/catalog/index.ts';
 import { resolveShot } from '../src/combat/index.ts';
 import type { WeaponId } from '../src/combat/index.ts';
 import type { LocalLoadResult, LocalSaveRepository } from '../src/persistence/local-save-repository.ts';
-import type { LocalSaveV1 } from '../src/types/save.ts';
+import type { LocalSaveV2 } from '../src/types/save.ts';
 
-function storedProfile(): LocalSaveV1 {
+function storedProfile(): LocalSaveV2 {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     profile: {
       id: 'perfil', displayName: 'Exploradora',
       selectedTank: { chassisId: 'striker', colors: { ...DEFAULT_TANK.colors, hull: '#24DCAF' }, decalId: 'star' },
     },
     unlocks: INITIAL_UNLOCKS,
+    campaign: { completedNodeIds: [] },
   };
 }
 
@@ -61,7 +62,7 @@ test('sin guardado J1 usa Jugador 1 y DEFAULT_TANK; J2 usa el invitado coral sin
 
 test('el último perfil aporta alias y apariencia; la instantánea del duelo no cambia al editarlo', async () => {
   const save = storedProfile();
-  const repository = spyRepository(() => ({ kind: 'ready', save }));
+  const repository = spyRepository(() => ({ kind: 'ready', save, storedSchemaVersion: 2 }));
   const { pilots } = await loadPilots(repository);
   const session = newArena(pilots);
   assert.equal(pilots[0].name, save.profile.displayName);

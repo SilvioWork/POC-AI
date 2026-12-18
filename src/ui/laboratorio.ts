@@ -9,7 +9,7 @@ import { renderTankSvg } from '../laboratorio/preview.ts';
 import { inspectAlias } from '../persistence/alias.ts';
 import type { LocalSaveRepository } from '../persistence/local-save-repository.ts';
 import { SAVE_RECOVERY_COPY } from './recovery-copy.ts';
-import { HOME_HASH } from './navigation.ts';
+import { CAMPAIGN_HASH, HOME_HASH } from './navigation.ts';
 
 const PART_LABEL: Record<TankPart, string> = {
   hull: 'Casco',
@@ -249,11 +249,16 @@ export function createLaboratory(repository: LocalSaveRepository) {
   hint.className = 'hint';
   hint.textContent = 'Tab avanza, las flechas recorren cada grupo y Enter selecciona.';
   intro.append(eyebrow, title, lede, hint);
+  const campaignBack = document.createElement('a');
+  campaignBack.className = 'btn btn-ghost';
+  campaignBack.href = CAMPAIGN_HASH;
+  campaignBack.textContent = 'Volver a la Campaña';
+  campaignBack.hidden = true;
   const back = document.createElement('a');
   back.className = 'btn btn-ghost';
   back.href = HOME_HASH;
   back.textContent = 'Volver a Inicio';
-  header.append(intro, back);
+  header.append(intro, campaignBack, back);
 
   const resetDialog = document.createElement('dialog');
   resetDialog.setAttribute('aria-labelledby', 'lab-reset-title');
@@ -457,5 +462,8 @@ export function createLaboratory(repository: LocalSaveRepository) {
     element: view,
     reload: () => controller.load(),
     confirmLeave,
+    showCampaignReturn(visible: boolean) {
+      campaignBack.hidden = !visible;
+    },
   };
 }

@@ -15,5 +15,5 @@ export const DEFAULT_TANK: TankAppearance = {
 
 export const INITIAL_UNLOCKS: CosmeticUnlocks = {
   ownedChassisIds: [...CHASSIS_IDS],
-  ownedDecalIds: [...DECAL_IDS],
+  ownedDecalIds: DECAL_IDS.filter((id) => id !== 'dune-veteran'),
 };

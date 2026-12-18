@@ -4,16 +4,16 @@ import { test } from 'node:test';
 import { DEFAULT_TANK, INITIAL_UNLOCKS } from '../src/catalog/index.ts';
 import { createLocalSaveRepository } from '../src/persistence/local-save-repository.ts';
 import { createMemoryAdapter } from '../src/persistence/memory-adapter.ts';
-import type { LocalSaveV1 } from '../src/types/save.ts';
+import type { LocalSaveV2 } from '../src/types/save.ts';
 
 type WritableSave = {
-  schemaVersion: 1;
+  schemaVersion: 2;
   profile: {
     id: string;
     displayName: string;
     selectedTank: {
       chassisId: string;
-      colors: Partial<LocalSaveV1['profile']['selectedTank']['colors']>;
+      colors: Partial<LocalSaveV2['profile']['selectedTank']['colors']>;
       decalId: string | null;
     };
   };
@@ -21,14 +21,20 @@ type WritableSave = {
     ownedChassisIds: string[];
     ownedDecalIds: Array<string | null>;
   };
+  campaign: { completedNodeIds: string[] };
 };
 
-function snapshot(): LocalSaveV1 {
+function snapshot(): LocalSaveV2 {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     profile: { id: randomUUID(), displayName: 'Explorador', selectedTank: structuredClone(DEFAULT_TANK) },
     unlocks: structuredClone(INITIAL_UNLOCKS),
+    campaign: { completedNodeIds: [] },
   };
+}
+
+function ready(save: LocalSaveV2, storedSchemaVersion: 1 | 2 = 2) {
+  return { kind: 'ready' as const, save, storedSchemaVersion };
 }
 
 test('guardar y recargar conserva perfil, UUID y propiedad sin compartir referencias', async () => {
@@ -41,9 +47,9 @@ test('guardar y recargar conserva perfil, UUID y propiedad sin compartir referen
 
   const reloaded = createLocalSaveRepository(adapter);
   const result = await reloaded.load();
-  assert.deepEqual(result, { kind: 'ready', save: expected });
+  assert.deepEqual(result, ready(expected));
   if (result.kind === 'ready') result.save.profile.displayName = 'Otro nombre';
-  assert.deepEqual(await reloaded.load(), { kind: 'ready', save: expected });
+  assert.deepEqual(await reloaded.load(), ready(expected));
 });
 
 test('la ausencia de documento devuelve empty y no escribe un perfil', async () => {
@@ -58,7 +64,7 @@ invalidReference.profile.selectedTank.chassisId = 'inexistente';
 const unreadable: ReadonlyArray<[string, string, 'invalid' | 'unsupported-version']> = [
   ['cadena vacía', '', 'invalid'],
   ['JSON corrupto', '{"profile":', 'invalid'],
-  ['versión futura', '{"schemaVersion":2}', 'unsupported-version'],
+  ['versión futura', '{"schemaVersion":3}', 'unsupported-version'],
   ['versión mal formada', '{"schemaVersion":"1"}', 'invalid'],
   ['apariencia con referencia desconocida', JSON.stringify(invalidReference), 'invalid'],
 ];
@@ -80,7 +86,7 @@ test('un fallo de lectura es distinto de empty y se puede reintentar', async () 
   assert.deepEqual(await repository.load(), { kind: 'unavailable', reason: 'io' });
   setFailure('read', false);
   assert.equal(adapter.read(), document);
-  assert.deepEqual(await repository.load(), { kind: 'ready', save });
+  assert.deepEqual(await repository.load(), ready(save));
 });
 
 test('acepta un color personalizado, lo normaliza y permite no llevar marca', async () => {
@@ -95,7 +101,7 @@ test('acepta un color personalizado, lo normaliza y permite no llevar marca', as
   const expected = structuredClone(save);
   expected.profile.selectedTank.colors.hull = '#A1B2C3';
   assert.deepEqual(JSON.parse(adapter.read()!), expected);
-  assert.deepEqual(await repository.load(), { kind: 'ready', save: expected });
+  assert.deepEqual(await repository.load(), ready(expected));
 });
 
 test('normaliza un hex en minúsculas al leer sin modificar el original', async () => {
@@ -131,9 +137,9 @@ for (const [label, mutate] of rejectedWrites) {
     const original = adapter.read();
     const invalid = structuredClone(confirmed) as WritableSave;
     mutate(invalid);
-    await assert.rejects(repository.save(invalid as LocalSaveV1), /no es un documento válido/);
+    await assert.rejects(repository.save(invalid as LocalSaveV2), /no es un documento válido/);
     assert.equal(adapter.read(), original);
-    assert.deepEqual(await repository.load(), { kind: 'ready', save: confirmed });
+    assert.deepEqual(await repository.load(), ready(confirmed));
   });
 }
 
@@ -149,10 +155,10 @@ test('una escritura fallida conserva el último documento confirmado y admite re
   setFailure('replace');
   await assert.rejects(repository.save(next), /Fallo de almacenamiento/);
   assert.equal(adapter.read(), original);
-  assert.deepEqual(await repository.load(), { kind: 'ready', save: confirmed });
+  assert.deepEqual(await repository.load(), ready(confirmed));
   setFailure('replace', false);
   await repository.save(next);
-  assert.deepEqual(await repository.load(), { kind: 'ready', save: next });
+  assert.deepEqual(await repository.load(), ready(next));
 });
 
 test('si falla el borrado se conserva el documento; solo clear lo elimina', async () => {

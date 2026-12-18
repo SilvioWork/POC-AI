@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { DEFAULT_TANK, INITIAL_UNLOCKS } from '../src/catalog/index.ts';
 import { createLocalSaveRepository } from '../src/persistence/local-save-repository.ts';
 import { createLocalStorageAdapter, SAVE_STORAGE_KEY } from '../src/persistence/local-storage-adapter.ts';
-import type { LocalSaveV1 } from '../src/types/save.ts';
+import type { LocalSaveV2 } from '../src/types/save.ts';
 
 test('el adaptador Web Storage usa una sola clave y no toca otros datos', async () => {
   const entries = new Map([['otra-clave', 'intacto']]);
@@ -18,15 +18,16 @@ test('el adaptador Web Storage usa una sola clave y no toca otros datos', async 
     },
   };
   const repository = createLocalSaveRepository(createLocalStorageAdapter(() => storage as unknown as Storage));
-  const save: LocalSaveV1 = {
-    schemaVersion: 1,
+  const save: LocalSaveV2 = {
+    schemaVersion: 2,
     profile: { id: randomUUID(), displayName: 'Explorador', selectedTank: DEFAULT_TANK },
     unlocks: INITIAL_UNLOCKS,
+    campaign: { completedNodeIds: [] },
   };
   await repository.save(save);
   assert.deepEqual([...entries.keys()], ['otra-clave', SAVE_STORAGE_KEY]);
   assert.deepEqual(JSON.parse(entries.get(SAVE_STORAGE_KEY)!), save);
-  assert.deepEqual(await repository.load(), { kind: 'ready', save });
+  assert.deepEqual(await repository.load(), { kind: 'ready', save, storedSchemaVersion: 2 });
   await repository.clear();
   assert.deepEqual([...entries], [['otra-clave', 'intacto']]);
 });
