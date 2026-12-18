@@ -1,14 +1,14 @@
-import type { LocalSaveV1 } from '../types/save.ts';
+import type { LocalSaveV2 } from '../types/save.ts';
 import { validateSave } from './validate-save.ts';
 
 export type LocalLoadResult =
   | { kind: 'empty' }
-  | { kind: 'ready'; save: LocalSaveV1 }
+  | { kind: 'ready'; save: LocalSaveV2; storedSchemaVersion: 1 | 2 }
   | { kind: 'unavailable'; reason: 'io' | 'invalid' | 'unsupported-version' };
 
 export interface LocalSaveRepository {
   load(): Promise<LocalLoadResult>;
-  save(snapshot: LocalSaveV1): Promise<void>;
+  save(snapshot: LocalSaveV2): Promise<void>;
   clear(): Promise<void>;
 }
 
@@ -41,8 +41,8 @@ export function createLocalSaveRepository(adapter: SaveDocumentAdapter): LocalSa
 
     async save(snapshot) {
       const result = validateSave(snapshot);
-      if (result.kind !== 'ready') {
-        throw new Error('El guardado no es un documento válido de la versión 1.');
+      if (result.kind !== 'ready' || result.save.schemaVersion !== 2) {
+        throw new Error('El guardado no es un documento válido.');
       }
       adapter.replace(JSON.stringify(result.save));
     },

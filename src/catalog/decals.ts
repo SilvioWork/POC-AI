@@ -26,6 +26,11 @@ export const DECALS: readonly DecalDefinition[] = [
     label: 'Calavera estilizada',
     description: 'Lateral del casco.',
   },
+  {
+    id: 'dune-veteran',
+    label: 'Veterano de las dunas',
+    description: 'Lateral del casco. Premio de la Campaña.',
+  },
 ] as const;
 
 export const DECAL_IDS = DECALS.map((decal) => decal.id);

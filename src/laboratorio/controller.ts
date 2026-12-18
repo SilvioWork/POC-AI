@@ -1,7 +1,7 @@
 import { DEFAULT_TANK, INITIAL_UNLOCKS, TANK_PARTS, normalizeHex, type TankPart } from '../catalog/index.ts';
 import { aliasErrorMessage, inspectAlias } from '../persistence/alias.ts';
 import type { LocalSaveRepository } from '../persistence/local-save-repository.ts';
-import type { CosmeticUnlocks, LocalSaveV1, TankAppearance } from '../types/save.ts';
+import type { CosmeticUnlocks, LocalSaveV2, TankAppearance } from '../types/save.ts';
 
 export type LaboratorioPhase = 'loading' | 'recovery' | 'editor';
 export type SaveStatus = 'idle' | 'dirty' | 'saving' | 'saved' | 'error';
@@ -44,7 +44,7 @@ export interface LaboratorioControllerDeps {
 }
 
 interface SaveJob {
-  snapshot: LocalSaveV1;
+  snapshot: LocalSaveV2;
   settle: () => void;
 }
 
@@ -84,7 +84,7 @@ export function createLaboratorioController(deps: LaboratorioControllerDeps) {
   let failed = false;
   let unlocks: CosmeticUnlocks = structuredClone(INITIAL_UNLOCKS);
   let profileId: string | null = null;
-  let confirmed: LocalSaveV1 | null = null;
+  let confirmed: LocalSaveV2 | null = null;
   let timer: TimerHandle | null = null;
   let pending: SaveJob | null = null;
   let draining: Promise<void> | null = null;
@@ -154,14 +154,14 @@ export function createLaboratorioController(deps: LaboratorioControllerDeps) {
     pending = null;
   }
 
-  function build(): LocalSaveV1 {
+  function build(): LocalSaveV2 {
     const inspected = inspectAlias(alias);
     if (!inspected.ok || colorError) {
       throw new Error('El borrador no es válido.');
     }
     if (!profileId) profileId = createId();
     return {
-      schemaVersion: 1,
+      schemaVersion: 2,
       profile: {
         id: profileId,
         displayName: inspected.alias,
@@ -170,6 +170,9 @@ export function createLaboratorioController(deps: LaboratorioControllerDeps) {
       unlocks: {
         ownedChassisIds: [...unlocks.ownedChassisIds],
         ownedDecalIds: [...unlocks.ownedDecalIds],
+      },
+      campaign: {
+        completedNodeIds: [...(confirmed?.campaign.completedNodeIds ?? [])],
       },
     };
   }
@@ -184,7 +187,7 @@ export function createLaboratorioController(deps: LaboratorioControllerDeps) {
     }
   }
 
-  function enqueue(snapshot: LocalSaveV1): Promise<void> {
+  function enqueue(snapshot: LocalSaveV2): Promise<void> {
     let settle!: () => void;
     const done = new Promise<void>((resolve) => {
       settle = resolve;
@@ -280,7 +283,7 @@ export function createLaboratorioController(deps: LaboratorioControllerDeps) {
     status = 'idle';
   }
 
-  function applyReady(save: LocalSaveV1) {
+  function applyReady(save: LocalSaveV2) {
     phase = 'editor';
     recoveryReason = null;
     confirmed = structuredClone(save);

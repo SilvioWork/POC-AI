@@ -24,3 +24,14 @@ export interface LocalSaveV1 {
   profile: PlayerProfile;
   unlocks: CosmeticUnlocks;
 }
+
+export interface CampaignProgress {
+  completedNodeIds: string[];
+}
+
+export interface LocalSaveV2 {
+  schemaVersion: 2;
+  profile: PlayerProfile;
+  unlocks: CosmeticUnlocks;
+  campaign: CampaignProgress;
+}
